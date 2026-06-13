@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GSI Spec Picker</title>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<style>
+  :root{
+    --ink:#16262B;
+    --ink-soft:#5A6B6F;
+    --teal:#0E4A57;
+    --teal-dark:#093642;
+    --orange:#E36414;
+    --paper:#F8F8F4;
+    --card:#FFFFFF;
+    --line:#E2E5E0;
+    --tint:#EFF3F1;
+    --ok:#1E7A4F;
+    --err:#B3261E;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+    font-size:13px;color:var(--ink);background:var(--paper);
+    display:flex;flex-direction:column;overflow:hidden;
+  }
+
+  /* ===== Header ===== */
+  header{
+    background:var(--teal);color:#fff;
+    padding:14px 14px 12px;flex:0 0 auto;
+  }
+  .brand{display:flex;align-items:baseline;gap:8px}
+  .brand h1{
+    font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;
+    font-size:16px;font-weight:600;letter-spacing:.2px;
+  }
+  .brand .tag{
+    font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+    color:#BFD6DC;font-weight:600;
+  }
+  .searchwrap{position:relative;margin-top:10px}
+  .searchwrap svg{
+    position:absolute;left:9px;top:50%;transform:translateY(-50%);
+    width:13px;height:13px;stroke:var(--ink-soft);fill:none;stroke-width:2;
+  }
+  #search{
+    width:100%;padding:7px 28px 7px 28px;border:none;border-radius:6px;
+    font:inherit;color:var(--ink);background:#fff;outline:none;
+  }
+  #search:focus{box-shadow:0 0 0 2px var(--orange)}
+  #clearSearch{
+    position:absolute;right:4px;top:50%;transform:translateY(-50%);
+    border:none;background:none;color:var(--ink-soft);cursor:pointer;
+    font-size:14px;padding:4px 6px;display:none;border-radius:4px;
+  }
+  #clearSearch:hover{background:var(--tint)}
+
+  /* ===== Toolbar ===== */
+  .toolbar{
+    display:flex;gap:6px;padding:8px 14px;background:var(--card);
+    border-bottom:1px solid var(--line);flex:0 0 auto;align-items:center;
+  }
+  .toolbar button{
+    font:inherit;font-size:12px;font-weight:600;color:var(--teal);
+    background:none;border:1px solid var(--line);border-radius:6px;
+    padding:4px 10px;cursor:pointer;
+  }
+  .toolbar button:hover{background:var(--tint);border-color:var(--teal)}
+  .toolbar button:focus-visible{outline:2px solid var(--orange);outline-offset:1px}
+  .toolbar .spacer{flex:1}
+  #refresh{display:flex;align-items:center;gap:5px;color:var(--ink-soft)}
+  #refresh svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2}
+
+  /* ===== List ===== */
+  main{flex:1 1 auto;overflow-y:auto;padding:6px 0 10px}
+  .group{margin:10px 14px 0}
+  .group-head{
+    display:flex;align-items:center;gap:8px;
+    padding:0 2px 5px;border-bottom:1px solid var(--teal);
+    margin-bottom:2px;
+  }
+  .group-head .gname{
+    font-size:10px;font-weight:700;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--teal);
+  }
+  .group-head .gcount{
+    font-size:10px;font-weight:600;color:var(--ink-soft);
+    font-variant-numeric:tabular-nums;
+    background:var(--tint);border-radius:8px;padding:1px 7px;
+  }
+  .row{
+    display:flex;align-items:flex-start;gap:9px;
+    padding:7px 8px;border-radius:6px;cursor:pointer;
+    user-select:none;
+  }
+  .row:hover{background:var(--tint)}
+  .row input{
+    appearance:none;-webkit-appearance:none;flex:0 0 auto;
+    width:16px;height:16px;margin-top:1px;border:1.5px solid var(--ink-soft);
+    border-radius:4px;background:#fff;cursor:pointer;position:relative;
+  }
+  .row input:checked{background:var(--orange);border-color:var(--orange)}
+  .row input:checked::after{
+    content:"";position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;
+    border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg);
+  }
+  .row input:focus-visible{outline:2px solid var(--orange);outline-offset:1px}
+  .row .label{line-height:1.35}
+  .row .model{color:var(--ink);font-weight:500}
+  .row.hidden{display:none}
+  .group.hidden{display:none}
+
+  /* ===== States ===== */
+  .state{
+    margin:26px 18px;text-align:center;color:var(--ink-soft);line-height:1.5;
+  }
+  .state b{color:var(--ink)}
+  .state .hint{font-size:12px;margin-top:6px}
+
+  /* ===== Footer ===== */
+  footer{
+    flex:0 0 auto;background:var(--card);border-top:1px solid var(--line);
+    padding:10px 14px;display:flex;flex-direction:column;gap:8px;
+  }
+  #status{font-size:12px;min-height:15px;color:var(--ink-soft)}
+  #status.ok{color:var(--ok)}
+  #status.err{color:var(--err)}
+  #generate{
+    font:inherit;font-size:13.5px;font-weight:600;color:#fff;
+    background:var(--teal);border:none;border-radius:7px;
+    padding:10px;cursor:pointer;width:100%;
+    display:flex;justify-content:center;align-items:center;gap:8px;
+  }
+  #generate:hover:not(:disabled){background:var(--teal-dark)}
+  #generate:disabled{background:#A9B6BA;cursor:not-allowed}
+  #generate:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+  #generate .n{
+    font-variant-numeric:tabular-nums;background:var(--orange);
+    border-radius:10px;padding:0 8px;font-size:12px;line-height:18px;
+  }
+  .spin{
+    width:13px;height:13px;border:2px solid #fff;border-top-color:transparent;
+    border-radius:50%;animation:rot .8s linear infinite;
+  }
+  @keyframes rot{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.spin{animation-duration:2s}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>Spec Picker</h1>
+    <span class="tag">Geochem Survey Int.</span>
+  </div>
+  <div class="searchwrap">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+    <input id="search" type="text" placeholder="Cari alat… (mis. drone, seismik)" autocomplete="off">
+    <button id="clearSearch" title="Hapus pencarian" aria-label="Hapus pencarian">&#10005;</button>
+  </div>
+</header>
+
+<div class="toolbar">
+  <button id="selAll">Pilih semua</button>
+  <button id="selNone">Kosongkan</button>
+  <span class="spacer"></span>
+  <button id="refresh" title="Baca ulang daftar dari dokumen">
+    <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.3M21 3v6h-6"/></svg>
+    Muat ulang
+  </button>
+</div>
+
+<main id="list">
+  <div class="state" id="loading">Membaca daftar alat dari dokumen…</div>
+</main>
+
+<footer>
+  <div id="status" role="status"></div>
+  <button id="generate" disabled>
+    <span id="genLabel">Buat Dokumen</span>
+    <span class="n" id="genCount" style="display:none">0</span>
+  </button>
+</footer>
+
+<script>
+"use strict";
+
+let items = [];        // {idx, title, group, model, checked, visible}
+const $ = id => document.getElementById(id);
+
+Office.onReady(info => {
+  if (info.host !== Office.HostType.Word) {
+    $("list").innerHTML = '<div class="state">Add-in ini hanya berjalan di Microsoft Word.</div>';
+    return;
+  }
+  $("search").addEventListener("input", applyFilter);
+  $("clearSearch").addEventListener("click", () => { $("search").value=""; applyFilter(); $("search").focus(); });
+  $("selAll").addEventListener("click", () => setVisible(true));
+  $("selNone").addEventListener("click", () => { items.forEach(it => it.checked=false); render(); });
+  $("refresh").addEventListener("click", loadList);
+  $("generate").addEventListener("click", generateDoc);
+  loadList();
+});
+
+/* ---------- Baca Heading 1 dari dokumen aktif ---------- */
+async function loadList(){
+  $("list").innerHTML = '<div class="state" id="loading">Membaca daftar alat dari dokumen…</div>';
+  setStatus("");
+  try{
+    await Word.run(async ctx => {
+      const paras = ctx.document.body.paragraphs;
+      paras.load("styleBuiltIn,text");
+      await ctx.sync();
+      items = [];
+      let n = 0;
+      paras.items.forEach(p => {
+        if (p.styleBuiltIn === Word.BuiltInStyleName.heading1){
+          const title = p.text.trim();
+          if (!title) { n++; return; }
+          const m = title.split(/\s*[–—-]\s*/); // pisah "Jenis – Model"
+          items.push({
+            idx: n++,
+            title,
+            group: (m.length > 1 ? m[0] : "Lainnya").trim(),
+            model: (m.length > 1 ? m.slice(1).join(" – ") : title).trim(),
+            checked: false,
+            visible: true
+          });
+        }
+      });
+      render();
+    });
+  }catch(e){
+    $("list").innerHTML = '<div class="state">Gagal membaca dokumen.<div class="hint">'+esc(e.message)+'</div></div>';
+  }
+}
+
+/* ---------- Render daftar dengan grouping ---------- */
+function render(){
+  if (!items.length){
+    $("list").innerHTML =
+      '<div class="state"><b>Tidak ada alat ditemukan.</b>' +
+      '<div class="hint">Buka file master spesifikasi alat (daftar diambil dari judul ber-style Heading&nbsp;1), lalu klik "Muat ulang".</div></div>';
+    updateFooter();
+    return;
+  }
+  const groups = [];
+  const map = {};
+  items.forEach(it => {
+    if (!(it.group in map)){ map[it.group] = groups.length; groups.push({name: it.group, items: []}); }
+    groups[map[it.group]].items.push(it);
+  });
+  let html = "";
+  groups.forEach((g, gi) => {
+    const vis = g.items.filter(it => it.visible).length;
+    html += '<section class="group'+(vis? '':' hidden')+'" data-g="'+gi+'">';
+    html += '<div class="group-head"><span class="gname">'+esc(g.name)+'</span><span class="gcount">'+vis+'</span></div>';
+    g.items.forEach(it => {
+      html += '<label class="row'+(it.visible? '':' hidden')+'">' +
+        '<input type="checkbox" data-idx="'+it.idx+'"'+(it.checked? ' checked':'')+'>' +
+        '<span class="label"><span class="model">'+esc(it.model)+'</span>' +
+        (it.model !== it.title ? ' <span style="color:var(--ink-soft)">· '+esc(it.group)+'</span>' : '') +
+        '</span></label>';
+    });
+    html += '</section>';
+  });
+  $("list").innerHTML = html;
+  $("list").querySelectorAll("input[type=checkbox]").forEach(cb => {
+    cb.addEventListener("change", e => {
+      const it = items.find(x => x.idx === +e.target.dataset.idx);
+      if (it) it.checked = e.target.checked;
+      updateFooter();
+    });
+  });
+  updateFooter();
+}
+
+function applyFilter(){
+  const q = $("search").value.trim().toLowerCase();
+  $("clearSearch").style.display = q ? "block" : "none";
+  items.forEach(it => it.visible = !q || it.title.toLowerCase().includes(q));
+  render();
+}
+
+function setVisible(val){
+  items.forEach(it => { if (it.visible) it.checked = val; });
+  render();
+}
+
+function updateFooter(){
+  const n = items.filter(it => it.checked).length;
+  $("generate").disabled = (n === 0);
+  $("genCount").style.display = n ? "inline-block" : "none";
+  $("genCount").textContent = n;
+}
+
+/* ---------- Buat dokumen baru berisi alat terpilih ---------- */
+async function generateDoc(){
+  const selected = new Set(items.filter(it => it.checked).map(it => it.idx));
+  busy(true, "Mengambil salinan master…");
+  try{
+    const base64 = await getDocAsBase64();
+    busy(true, "Menyusun dokumen…");
+    await Word.run(async ctx => {
+      const newDoc = ctx.application.createDocument(base64);
+      const paras = newDoc.body.paragraphs;
+      paras.load("styleBuiltIn,text");
+      await ctx.sync();
+
+      const headIdx = [];
+      paras.items.forEach((p, i) => {
+        if (p.styleBuiltIn === Word.BuiltInStyleName.heading1) headIdx.push(i);
+      });
+
+      // hapus seksi yang tidak dipilih, dari bawah ke atas
+      for (let h = headIdx.length - 1; h >= 0; h--){
+        if (!selected.has(h)){
+          const startR = paras.items[headIdx[h]].getRange(Word.RangeLocation.start);
+          const endR = (h + 1 < headIdx.length)
+            ? paras.items[headIdx[h + 1]].getRange(Word.RangeLocation.start)
+            : newDoc.body.getRange(Word.RangeLocation.end);
+          startR.expandTo(endR).delete();
+          await ctx.sync();
+        }
+      }
+      newDoc.open();
+      await ctx.sync();
+    });
+    busy(false);
+    setStatus("Dokumen baru dibuka di jendela terpisah ("+selected.size+" alat). Silakan simpan / export PDF.", "ok");
+  }catch(e){
+    busy(false);
+    setStatus("Gagal membuat dokumen: " + (e.message || e), "err");
+  }
+}
+
+/* ---------- Ambil file dokumen aktif sebagai base64 ---------- */
+function getDocAsBase64(){
+  return new Promise((resolve, reject) => {
+    Office.context.document.getFileAsync(Office.FileType.Compressed, {sliceSize: 65536}, res => {
+      if (res.status !== Office.AsyncResultStatus.Succeeded) return reject(new Error(res.error.message));
+      const file = res.value, total = file.sliceCount, parts = [];
+      let i = 0;
+      (function next(){
+        file.getSliceAsync(i, sr => {
+          if (sr.status !== Office.AsyncResultStatus.Succeeded){
+            file.closeAsync(); return reject(new Error(sr.error.message));
+          }
+          parts.push(sr.value.data);
+          if (++i < total) next();
+          else {
+            file.closeAsync();
+            let bin = "";
+            for (const part of parts){
+              const arr = (part instanceof Uint8Array) ? part : new Uint8Array(part);
+              const CH = 0x8000;
+              for (let j = 0; j < arr.length; j += CH)
+                bin += String.fromCharCode.apply(null, arr.subarray(j, j + CH));
+            }
+            resolve(btoa(bin));
+          }
+        });
+      })();
+    });
+  });
+}
+
+/* ---------- util ---------- */
+function busy(on, msg){
+  const btn = $("generate");
+  btn.disabled = on || items.every(it => !it.checked);
+  $("genLabel").innerHTML = on ? '<span class="spin"></span>&nbsp;' + esc(msg || "Memproses…") : "Buat Dokumen";
+  if (on) setStatus("");
+}
+function setStatus(msg, cls){
+  const s = $("status");
+  s.textContent = msg; s.className = cls || "";
+}
+function esc(s){
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+</script>
+</body>
+</html>
